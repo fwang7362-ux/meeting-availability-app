@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Meeting Availability</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="hero">
+        <p class="eyebrow">Shared Scheduling</p>
+        <h1>Find a meeting time that works across four cities</h1>
+        <p class="hero-copy">
+          Participants in London, Miami, St. Louis, and Los Angeles can mark the slots
+          they are available. When everyone confirms the same slot, the app emails the owner
+          and all participants with the final match. Draft saves, final confirms, and resets
+          can also notify everyone.
+        </p>
+      </header>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+  </html>

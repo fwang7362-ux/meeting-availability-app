@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="card participant-grid">
+    {% for participant_key, details in participants.items() %}
+      <article class="participant-tile">
+        <div class="participant-tile-header">
+          <div>
+            <span class="participant-name">{{ details.label }}</span>
+            <span class="participant-timezone">{{ details.timezone }}</span>
+          </div>
+          {% if confirmed[participant_key] %}
+            <span class="status-chip matched">Confirmed</span>
+          {% else %}
+            <span class="status-chip pending">Draft</span>
+          {% endif %}
+        </div>
+
+        <form method="post" action="{{ url_for('participant_profile', participant=participant_key) }}" class="profile-form">
+          <label>
+            <span>First name</span>
+            <input
+              type="text"
+              name="first_name"
+              value="{{ profiles[participant_key]['first_name'] }}"
+              placeholder="Enter first name"
+            >
+          </label>
+          <label>
+            <span>Email</span>
+            <input
+              type="email"
+              name="email"
+              value="{{ profiles[participant_key]['email'] }}"
+              placeholder="name@example.com"
+            >
+          </label>
+          <div class="tile-actions">
+            <button type="submit" class="secondary-button">Save profile</button>
+            <a class="participant-link" href="{{ url_for('participant_view', participant=participant_key, step='days') }}">
+              Start scheduling
+            </a>
+          </div>
+        </form>
+      </article>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <div class="section-heading">
+      <h2>Testing reset</h2>
+      <p>Use this to clear all selected days, time slots, confirmations, and previous matched-notification records before testing again.</p>
+    </div>
+    <form method="post" action="{{ url_for('reset_all') }}">
+      <button type="submit" class="secondary-button">Reset all participant data</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="section-heading">
+      <h2>Available days</h2>
+      <p>Participants first choose dates from tomorrow through the next {{ allowed_dates|length }} days, then choose times on those dates.</p>
+    </div>
+
+    <div class="day-summary-grid">
+      {% for target_date in allowed_dates %}
+        {% set day_key = target_date.isoformat() %}
+        <article class="day-card">
+          <h3>{{ target_date.strftime("%a, %b %d") }}</h3>
+          <p>{{ target_date.strftime("%A, %B %d, %Y") }}</p>
+          <p>{{ day_completion_count[day_key] }}/4 participants selected this day</p>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-heading">
+      <h2>Time slot overview</h2>
+      <p>A slot is matched only after all four participants click final confirm on the same date and time.</p>
+    </div>
+
+    {% for day_key, slot_views in slot_views_by_date.items() %}
+      <section class="day-section">
+        <h3>{{ slot_views[0].slot_date_label }}</h3>
+        <div class="slot-grid overview-grid">
+          {% for slot in slot_views %}
+            {% set slot_count = completion_count[slot.slot_key] %}
+            <article class="slot-card slot-depth-{{ slot_count }} {% if slot.slot_key in matched_slots %}matched-slot{% endif %}">
+              <div class="slot-card-top">
+                <strong>{{ slot.participant_labels["london"] }}</strong>
+                <span class="slot-count">{{ slot_count }}/4 selected</span>
+              </div>
+              <div class="slot-stack">
+                <span>Miami: {{ slot.participant_labels["miami"] }}</span>
+                <span>St. Louis: {{ slot.participant_labels["st_louis"] }}</span>
+                <span>Los Angeles: {{ slot.participant_labels["los_angeles"] }}</span>
+              </div>
+              <div class="slot-card-footer">
+                {% if slot.slot_key in matched_slots %}
+                  <span class="status-chip matched">Matched</span>
+                {% else %}
+                  <span class="status-chip pending">Waiting</span>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  </section>
+{% endblock %}

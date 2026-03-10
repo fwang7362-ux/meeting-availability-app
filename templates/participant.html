@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="card">
+    <div class="section-heading">
+      <h2>{{ participant_details.label }} availability</h2>
+      <p>Enter your first name and email, choose your available days first, then pick the half-hour slots that work on those dates.</p>
+      <p>Saving a draft, final confirming, or resetting will send an update email to the owner and all participants whose email addresses are filled in.</p>
+    </div>
+
+    <nav class="participant-nav">
+      {% for participant_key, details in participants.items() %}
+        <a
+          class="nav-link {% if participant_key == participant %}active{% endif %}"
+          href="{{ url_for('participant_view', participant=participant_key, step='days') }}"
+        >
+          {{ details.label }}
+        </a>
+      {% endfor %}
+    </nav>
+
+    <form method="post">
+      <section class="profile-panel">
+        <label>
+          <span>First name</span>
+          <input
+            type="text"
+            name="first_name"
+            value="{{ profile['first_name'] }}"
+            placeholder="Enter first name"
+            required
+          >
+        </label>
+        <label>
+          <span>Email</span>
+          <input
+            type="email"
+            name="email"
+            value="{{ profile['email'] }}"
+            placeholder="name@example.com"
+            required
+          >
+        </label>
+      </section>
+
+      {% if step == "days" %}
+        <section class="card inset-card">
+          <div class="section-heading">
+            <h3>Step 1: choose dates</h3>
+            <p>Select every day you could meet from tomorrow through the next {{ allowed_dates|length }} days.</p>
+          </div>
+          <div class="day-picker">
+            {% for target_date in allowed_dates %}
+              {% set day_key = target_date.isoformat() %}
+              <label class="day-option">
+                <input
+                  type="checkbox"
+                  name="day_keys"
+                  value="{{ day_key }}"
+                  {% if day_key in selected_days %}checked{% endif %}
+                >
+                <span>{{ target_date.strftime("%a, %b %d") }}</span>
+                <small>{{ target_date.strftime("%A") }}</small>
+              </label>
+            {% endfor %}
+          </div>
+        </section>
+      {% else %}
+        {% for day_key in selected_days | sort %}
+          {% set day_slots = slots_by_date[day_key] %}
+          <input type="hidden" name="day_keys" value="{{ day_key }}">
+          <section class="day-section selectable-day-section">
+            <div class="section-heading">
+              <h3>{{ day_slots[0].slot_date_label }}</h3>
+              <p>Step 2: choose your time slots for this date.</p>
+            </div>
+            <div class="slot-grid slot-grid-single">
+              {% for slot in day_slots %}
+                {% set slot_count = completion_count[slot.slot_key] %}
+                <label class="slot-picker slot-card slot-depth-{{ slot_count }} {% if slot.slot_key in selected_slots %}selected-slot{% endif %}">
+                  <div class="slot-toggle">
+                    <input
+                      class="slot-check"
+                      type="checkbox"
+                      name="slot_keys"
+                      value="{{ slot.slot_key }}"
+                      {% if slot.slot_key in selected_slots %}checked{% endif %}
+                    >
+                    <strong>{{ slot.participant_labels[participant] }}</strong>
+                  </div>
+                  <div class="slot-card-top">
+                    <span>Your local time</span>
+                    <span class="slot-count">{{ slot_count }}/4 selected</span>
+                  </div>
+                </label>
+              {% endfor %}
+            </div>
+          </section>
+        {% endfor %}
+      {% endif %}
+
+      <div class="form-actions">
+        {% if step == "days" %}
+          <button type="submit" name="action" value="save_days">Next: choose times</button>
+        {% else %}
+          <a class="secondary-link" href="{{ url_for('participant_view', participant=participant, step='days') }}">Back to dates</a>
+          <button type="submit" name="action" value="save">Save draft</button>
+          <button type="submit" name="action" value="confirm">Final confirm</button>
+        {% endif %}
+        <button type="submit" name="action" value="reset" class="secondary-button">Reset</button>
+        <a class="secondary-link" href="{{ url_for('index') }}">Back to overview</a>
+      </div>
+    </form>
+  </section>
+  {% if step == "times" %}
+    <script>
+      const slotChecks = document.querySelectorAll('.slot-check');
+
+      function syncSlotCards() {
+        slotChecks.forEach((checkbox) => {
+          const card = checkbox.closest('.slot-picker');
+          if (!card) return;
+          card.classList.toggle('selected-slot', checkbox.checked);
+        });
+      }
+
+      slotChecks.forEach((checkbox) => {
+        checkbox.addEventListener('change', syncSlotCards);
+      });
+
+      syncSlotCards();
+    </script>
+  {% endif %}
+{% endblock %}
