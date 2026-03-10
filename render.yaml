@@ -2,25 +2,20 @@ services:
   - type: web
     name: meeting-availability-app
     runtime: python
-    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
     envVars:
       - key: FLASK_SECRET_KEY
         generateValue: true
       - key: DATABASE_PATH
-        value: /var/data/availability.db
+        value: availability.db
       - key: SCHEDULING_DAYS_AHEAD
-        value: 7
+        value: "7"
       - key: DAY_START_HOUR
-        value: 9
+        value: "9"
       - key: DAY_END_HOUR
-        value: 17
+        value: "17"
       - key: SMTP_PORT
-        value: 587
+        value: "587"
       - key: SMTP_USE_TLS
-        value: true
-    disks:
-      - name: meeting-availability-data
-        mountPath: /var/data
-        sizeGB: 1
+        value: "true"
